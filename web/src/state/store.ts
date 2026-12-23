@@ -7,6 +7,9 @@ import type {
   JobSearchCriteria, JobSearchRunResult, SourceHealthInfo, IndeedJobInput,
 } from '../lib/types';
 
+const launchModel = (import.meta.env.VITE_DEFAULT_MODEL as string | undefined)?.trim();
+const savedSmartMode = localStorage.getItem('eminentai.smartMode');
+
 interface AppState {
   // ── theme ────────────────────────────────────────────────────────────────
   theme: Theme;
@@ -172,7 +175,7 @@ export const useStore = create<AppState>((set, get) => ({
 
   // ── models ────────────────────────────────────────────────────────────────
   models: [],
-  selectedModel: localStorage.getItem('eminentai.model') ?? '',
+  selectedModel: launchModel || (localStorage.getItem('eminentai.model') ?? ''),
   setSelectedModel: (m) => {
     localStorage.setItem('eminentai.model', m);
     set({ selectedModel: m });
@@ -210,7 +213,7 @@ export const useStore = create<AppState>((set, get) => ({
   branches: [],
   messages: [],
   isStreaming: false,
-  smartModeEnabled: localStorage.getItem('eminentai.smartMode') !== 'false', // persisted; default true
+  smartModeEnabled: savedSmartMode === null ? !launchModel : savedSmartMode !== 'false',
 
   loadConversations: async () => {
     try { set({ conversations: await api.listConversations() }); } catch { /* offline */ }
@@ -622,14 +625,16 @@ export const useStore = create<AppState>((set, get) => ({
     agentAbort = new AbortController();
     const { agentStepBudget, agentConnectors, agentWorkspaceRoot, models, selectedModel } = get();
     const hasImageAttachment = (attachments ?? []).some(a => a.contentType?.startsWith('image/') ?? false);
-    // Prefer the vision-capable route model when an image is attached so the agent can actually see it.
-    const agentModel = hasImageAttachment && models.some((model) => model.name === 'qwen3.5:9b')
+    const hasVisionModel = models.some((model) => model.name === 'qwen3.5:9b');
+    const agentModel = hasImageAttachment && hasVisionModel
       ? 'qwen3.5:9b'
-      : models.some((model) => model.name === 'gemma4:e4b')
-        ? 'gemma4:e4b'
-        : models.some((model) => model.name === 'qwen3.5:9b')
-          ? 'qwen3.5:9b'
-          : selectedModel;
+      : launchModel && selectedModel
+        ? selectedModel
+        : models.some((model) => model.name === 'gemma4:e4b')
+          ? 'gemma4:e4b'
+          : hasVisionModel
+            ? 'qwen3.5:9b'
+            : selectedModel;
     set({ agent: { ...initialAgent, goal, status: 'running', stepBudget: agentStepBudget } });
 
     const push = (item: Omit<import('../lib/types').AgentTimelineItem, 'id'>) =>

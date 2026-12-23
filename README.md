@@ -116,7 +116,21 @@ Mailpit SMTP runs on `127.0.0.1:1025`; its web UI is `http://localhost:8025`.
 
 ## Run
 
-Start everything:
+On Windows, run from the repository root with the .NET 10 SDK, Node.js 22.12+ (or Node.js 20.19+ on the 20.x line), and Ollama on your PATH.
+The launcher also supports portable installations in `%LOCALAPPDATA%\EminentAi\toolchain\dotnet` and `%LOCALAPPDATA%\EminentAi\toolchain\node`. Each directory should contain the corresponding executable.
+
+```powershell
+ollama pull gemma4:e4b                     # one-time setup if the model is missing
+.\Start-EminentAi.ps1                     # start the API and web UI with gemma4:e4b
+.\Start-EminentAi.ps1 -ListModels         # list installed Ollama models
+.\Start-EminentAi.ps1 -Model qwen3.5:9b   # use a different installed model
+```
+
+The launcher starts local Ollama if needed, checks the model against `ollama list`, and opens the web UI after both services are ready. Use `-NoBrowser` to skip opening the browser. Press Ctrl+C to stop the processes started by the launcher.
+
+The launcher's model is initially selected in the web UI. Chat, Plan, and text-based Agent runs use the selected model. Agent runs with image attachments prefer the installed vision model. Smart Chat uses automatic routing when enabled and honors your saved Smart Chat preference.
+
+On macOS or Linux, use the shell launcher:
 
 ```bash
 ./start.sh
